@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minesweeper Deluxe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cell-size: clamp(18px, 5vw, 32px);
+            --light-bg: #e2e8f0; /* slate-200 */
+            --light-panel: #cbd5e1; /* slate-300 */
+            --light-header: #94a3b8; /* slate-400 */
+            --light-border: #94a3b8;
+            --light-shadow: #a0aec0;
+            --light-hidden-bg: #cbd5e1;
+            --light-hidden-border-light: #e2e8f0;
+            --light-hidden-border-dark: #94a3b8;
+            --light-revealed-bg: #f1f5f9;
+            --light-revealed-border: #e2e8f0;
+            --light-text: #1e293b;
+            --light-modal-bg: white;
+
+            --dark-bg: #1e293b; /* slate-800 */
+            --dark-panel: #334155; /* slate-700 */
+            --dark-header: #475569; /* slate-600 */
+            --dark-border: #475569;
+            --dark-shadow: #2d3748;
+            --dark-hidden-bg: #475569;
+            --dark-hidden-border-light: #64748b;
+            --dark-hidden-border-dark: #334155;
+            --dark-revealed-bg: #334155;
+            --dark-revealed-border: #475569;
+            --dark-text: #e2e8f0;
+            --dark-modal-bg: #475569;
+        }
+        html.dark {
+            color-scheme: dark;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            background-color: var(--light-bg);
+            color: var(--light-text);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        html.dark body {
+            background-color: var(--dark-bg);
+            color: var(--dark-text);
+        }
+        .game-panel { background-color: var(--light-panel); }
+        html.dark .game-panel { background-color: var(--dark-panel); }
+        .game-header { background-color: var(--light-header); }
+        html.dark .game-header { background-color: var(--dark-header); }
+        .grid-container { background-color: var(--light-border); }
+        html.dark .grid-container { background-color: var(--dark-border); }
+        .modal-content { background-color: var(--light-modal-bg); }
+        html.dark .modal-content { background-color: var(--dark-modal-bg); }
+        
+        .grid-container { display: grid; gap: 2px; }
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: calc(var(--cell-size) * 0.55);
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+        }
+        .cell-hidden {
+            background-color: var(--light-hidden-bg);
+            border-top: 3px solid var(--light-hidden-border-light);
+            border-left: 3px solid var(--light-hidden-border-light);
+            border-bottom: 3px solid var(--light-hidden-border-dark);
+            border-right: 3px solid var(--light-hidden-border-dark);
+        }
+        html.dark .cell-hidden {
+            background-color: var(--dark-hidden-bg);
+            border-top-color: var(--dark-hidden-border-light);
+            border-left-color: var(--dark-hidden-border-light);
+            border-bottom-color: var(--dark-hidden-border-dark);
+            border-right-color: var(--dark-hidden-border-dark);
+        }
+        .cell-revealed {
+            background-color: var(--light-revealed-bg);
+            border: 1px solid var(--light-revealed-border);
+            transform: scale(1);
+        }
+        html.dark .cell-revealed {
+            background-color: var(--dark-revealed-bg);
+            border-color: var(--dark-revealed-border);
+        }
+        .mine { background-color: #ef4444; }
+        .color-1 { color: #3b82f6; } .color-2 { color: #22c55e; }
+        .color-3 { color: #ef4444; } .color-4 { color: #6366f1; }
+        .color-5 { color: #8b5cf6; } .color-6 { color: #ec4899; }
+        .color-7 { color: #f97316; } .color-8 { color: #14b8a6; }
+
+        .digital-font {
+            font-family: 'DS-Digital', 'Courier New', monospace;
+            background-color: #1e293b; color: #f87171;
+            padding: 4px 8px; border-radius: 4px;
+            font-size: calc(var(--cell-size) * 0.7); letter-spacing: 2px;
+        }
+        .smiley-button {
+            width: calc(var(--cell-size) * 1.2); height: calc(var(--cell-size) * 1.2);
+            font-size: calc(var(--cell-size) * 0.8);
+        }
+        .difficulty-btn.active {
+            background-color: #4f46e5; color: white;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.2);
+        }
+        .theme-toggle-btn {
+            background: none; border: none; font-size: 24px; cursor: pointer;
+            color: var(--light-text);
+        }
+        html.dark .theme-toggle-btn { color: var(--dark-text); }
+        .dark .sun-icon { display: block; } .sun-icon { display: none; }
+        .dark .moon-icon { display: none; } .moon-icon { display: block; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-2 sm:p-4">
+
+    <div id="game-container" class="game-panel p-2 sm:p-6 rounded-lg shadow-lg w-full max-w-max">
+        <div class="flex justify-between items-center mb-4 game-header p-2 rounded-md shadow-inner">
+            <div id="mine-counter" class="digital-font">010</div>
+            <button id="reset-button" class="smiley-button bg-yellow-300 rounded-full border-2 border-slate-500 flex items-center justify-center hover:bg-yellow-400 transition">🙂</button>
+            <div id="timer" class="digital-font">000</div>
+        </div>
+        
+        <div class="flex justify-center items-center gap-2 mb-4">
+            <div id="difficulty-selector" class="flex-grow flex justify-center gap-2">
+                <button data-difficulty="easy" class="difficulty-btn active font-semibold py-1 px-3 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-slate-100 dark:hover:bg-slate-500 transition">Easy</button>
+                <button data-difficulty="medium" class="difficulty-btn font-semibold py-1 px-3 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-slate-100 dark:hover:bg-slate-500 transition">Medium</button>
+                <button data-difficulty="hard" class="difficulty-btn font-semibold py-1 px-3 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-slate-100 dark:hover:bg-slate-500 transition">Hard</button>
+                <button data-difficulty="custom" class="difficulty-btn font-semibold py-1 px-3 rounded-md bg-slate-200 dark:bg-slate-600 hover:bg-slate-100 dark:hover:bg-slate-500 transition">Custom</button>
+            </div>
+            <button id="theme-toggle" class="theme-toggle-btn">
+                <span class="moon-icon">🌙</span><span class="sun-icon">☀️</span>
+            </button>
+        </div>
+
+        <div id="game-board" class="grid-container p-1 rounded"></div>
+    </div>
+
+    <!-- Modals -->
+    <div id="game-over-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div class="modal-content p-8 rounded-xl shadow-2xl text-center transform scale-95 transition-transform">
+            <h2 id="modal-title" class="text-3xl sm:text-4xl font-bold mb-2">Game Over!</h2>
+            <p id="modal-message" class="text-md sm:text-lg mb-4">You hit a mine.</p>
+            <div id="highscore-display" class="hidden text-sm mb-6">
+                <p>Time: <span id="final-time"></span>s</p>
+                <p>Best Time: <span id="best-time"></span>s</p>
+            </div>
+            <button id="modal-reset-button" class="bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-indigo-700 transition">Play Again</button>
+        </div>
+    </div>
+    
+    <div id="custom-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
+        <div class="modal-content p-8 rounded-xl shadow-2xl text-center transform scale-95 transition-transform">
+            <h2 class="text-2xl font-bold mb-4">Custom Game</h2>
+            <div class="space-y-4 text-left">
+                <div>
+                    <label for="custom-rows" class="block text-sm font-medium">Rows (5-24)</label>
+                    <input type="number" id="custom-rows" value="16" min="5" max="24" class="mt-1 block w-full rounded-md bg-slate-200 dark:bg-slate-800 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div>
+                    <label for="custom-cols" class="block text-sm font-medium">Columns (5-40)</label>
+                    <input type="number" id="custom-cols" value="16" min="5" max="40" class="mt-1 block w-full rounded-md bg-slate-200 dark:bg-slate-800 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+                <div>
+                    <label for="custom-mines" class="block text-sm font-medium">Mines (10-200)</label>
+                    <input type="number" id="custom-mines" value="40" min="10" max="200" class="mt-1 block w-full rounded-md bg-slate-200 dark:bg-slate-800 border-gray-300 dark:border-gray-600 shadow-sm">
+                </div>
+            </div>
+            <div class="mt-6 flex gap-4">
+                <button id="custom-start-button" class="flex-1 bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-700 transition">Start</button>
+                <button id="custom-cancel-button" class="flex-1 bg-slate-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-slate-600 transition">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- DOM Elements ---
+        const docHtml = document.documentElement;
+        const boardElement = document.getElementById('game-board');
+        const mineCounterElement = document.getElementById('mine-counter');
+        const timerElement = document.getElementById('timer');
+        const resetButton = document.getElementById('reset-button');
+        const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        const themeToggleButton = document.getElementById('theme-toggle');
+        
+        // Game Over Modal
+        const gameOverModal = document.getElementById('game-over-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalResetButton = document.getElementById('modal-reset-button');
+        const highscoreDisplay = document.getElementById('highscore-display');
+        const finalTimeEl = document.getElementById('final-time');
+        const bestTimeEl = document.getElementById('best-time');
+
+        // Custom Modal
+        const customModal = document.getElementById('custom-modal');
+        const customRowsInput = document.getElementById('custom-rows');
+        const customColsInput = document.getElementById('custom-cols');
+        const customMinesInput = document.getElementById('custom-mines');
+        const customStartButton = document.getElementById('custom-start-button');
+        const customCancelButton = document.getElementById('custom-cancel-button');
+
+        // --- Audio ---
+        let soundsReady = false;
+        let synth, membraneSynth; // Declare without initializing
+        const playClickSound = () => soundsReady && synth && synth.triggerAttackRelease("C4", "8n");
+        const playFlagSound = () => soundsReady && synth && synth.triggerAttackRelease("G3", "8n");
+        const playWinSound = () => soundsReady && synth && synth.triggerAttackRelease("C5", "4n", Tone.now() + 0.1) && synth.triggerAttackRelease("G5", "4n", Tone.now() + 0.3);
+        const playLoseSound = () => soundsReady && membraneSynth && membraneSynth.triggerAttackRelease("C2", "4n");
+
+        // --- Game Settings ---
+        let difficultySettings = {
+            easy: { rows: 10, cols: 10, mines: 10 },
+            medium: { rows: 16, cols: 16, mines: 40 },
+            hard: { rows: 16, cols: 30, mines: 99 },
+            custom: { rows: 16, cols: 16, mines: 40 }
+        };
+        let currentDifficulty = 'easy';
+        let ROWS, COLS, MINES;
+
+        // --- Game State ---
+        let board = [];
+        let isGameOver = false;
+        let isFirstClick = true;
+        let timerInterval;
+        let time = 0;
+        let highScores = JSON.parse(localStorage.getItem('minesweeperHighScores')) || {};
+
+        // --- Game Logic ---
+        function initGame() {
+            const settings = difficultySettings[currentDifficulty];
+            ROWS = settings.rows; COLS = settings.cols; MINES = settings.mines;
+            isGameOver = false; isFirstClick = true; time = 0;
+            boardElement.innerHTML = '';
+            resetButton.innerHTML = '🙂';
+            closeModal(gameOverModal);
+            
+            boardElement.style.gridTemplateColumns = `repeat(${COLS}, var(--cell-size))`;
+            boardElement.style.gridTemplateRows = `repeat(${ROWS}, var(--cell-size))`;
+            
+            board = Array.from({ length: ROWS }, (_, r) => 
+                Array.from({ length: COLS }, (_, c) => ({
+                    isMine: false, isRevealed: false, adjacentMines: 0,
+                    markState: 0, // 0: none, 1: flag, 2: question
+                    element: createCellElement(r, c)
+                }))
+            );
+            
+            updateMineCounter();
+            timerElement.textContent = '000';
+            stopTimer();
+        }
+
+        function createCellElement(r, c) {
+            const cell = document.createElement('div');
+            cell.className = 'cell cell-hidden';
+            cell.addEventListener('click', () => handleCellClick(r, c));
+            cell.addEventListener('contextmenu', (e) => { e.preventDefault(); handleRightClick(r, c); });
+            cell.addEventListener('mousedown', (e) => {
+                if (!isGameOver) resetButton.innerHTML = '😮';
+                if (e.button === 1 || (e.button === 0 && e.ctrlKey)) { // Middle click or Ctrl+Click for chord
+                    e.preventDefault();
+                    handleChordClick(r, c);
+                }
+            });
+            cell.addEventListener('mouseup', () => { if (!isGameOver) resetButton.innerHTML = '🙂'; });
+            boardElement.appendChild(cell);
+            return cell;
+        }
+        
+        function placeMines(initialRow, initialCol) {
+            let minesToPlace = MINES;
+            while (minesToPlace > 0) {
+                const r = Math.floor(Math.random() * ROWS);
+                const c = Math.floor(Math.random() * COLS);
+                if (!board[r][c].isMine && (r !== initialRow || c !== initialCol)) {
+                    board[r][c].isMine = true;
+                    minesToPlace--;
+                }
+            }
+        }
+
+        function calculateAdjacentMines() {
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (board[r][c].isMine) continue;
+                    let count = 0;
+                    getNeighbors(r, c).forEach(([nr, nc]) => {
+                        if (board[nr][nc].isMine) count++;
+                    });
+                    board[r][c].adjacentMines = count;
+                }
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (isGameOver) return;
+            const cell = board[r][c];
+            if (cell.isRevealed || cell.markState === 1) return;
+
+            if (isFirstClick) {
+                startTimer();
+                placeMines(r, c);
+                calculateAdjacentMines();
+                isFirstClick = false;
+            }
+            
+            playClickSound();
+
+            if (cell.isMine) {
+                gameOver(false, cell.element);
+                return;
+            }
+
+            revealCell(r, c);
+            checkWinCondition();
+        }
+
+        function revealCell(r, c) {
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+            const cell = board[r][c];
+            if (cell.isRevealed || cell.markState === 1) return;
+
+            cell.isRevealed = true;
+            cell.element.classList.remove('cell-hidden');
+            cell.element.classList.add('cell-revealed');
+            cell.element.textContent = ''; // Clear flag/question mark
+
+            if (cell.adjacentMines > 0) {
+                cell.element.textContent = cell.adjacentMines;
+                cell.element.classList.add(`color-${cell.adjacentMines}`);
+            } else {
+                getNeighbors(r, c).forEach(([nr, nc]) => revealCell(nr, nc));
+            }
+        }
+
+        function handleRightClick(r, c) {
+            if (isGameOver || board[r][c].isRevealed) return;
+            const cell = board[r][c];
+            cell.markState = (cell.markState + 1) % 3; // Cycle 0 -> 1 -> 2 -> 0
+            
+            switch(cell.markState) {
+                case 0: cell.element.textContent = ''; break;
+                case 1: playFlagSound(); cell.element.textContent = '🚩'; break;
+                case 2: cell.element.textContent = '❓'; break;
+            }
+            updateMineCounter();
+        }
+
+        function handleChordClick(r, c) {
+            if (isGameOver) return;
+            const cell = board[r][c];
+            if (!cell.isRevealed || cell.adjacentMines === 0) return;
+
+            const neighbors = getNeighbors(r, c);
+            const flaggedNeighbors = neighbors.filter(([nr, nc]) => board[nr][nc].markState === 1);
+
+            if (flaggedNeighbors.length === cell.adjacentMines) {
+                neighbors.forEach(([nr, nc]) => {
+                    if (board[nr][nc].markState !== 1 && !board[nr][nc].isRevealed) {
+                       handleCellClick(nr, nc);
+                    }
+                });
+            }
+        }
+
+        function getNeighbors(r, c) {
+            const neighbors = [];
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr; const nc = c + dc;
+                    if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+                        neighbors.push([nr, nc]);
+                    }
+                }
+            }
+            return neighbors;
+        }
+
+        function checkWinCondition() {
+            const revealedCount = board.flat().filter(cell => cell.isRevealed).length;
+            if (revealedCount === ROWS * COLS - MINES) {
+                gameOver(true);
+            }
+        }
+
+        function gameOver(didWin, clickedMineElement = null) {
+            if (isGameOver) return;
+            isGameOver = true;
+            stopTimer();
+
+            board.flat().forEach(cell => {
+                if (cell.isMine && cell.markState !== 1) {
+                    cell.element.textContent = '💣';
+                    cell.element.classList.remove('cell-hidden');
+                }
+                if (!cell.isMine && cell.markState === 1) {
+                    cell.element.textContent = '❌';
+                }
+            });
+            if (clickedMineElement) {
+                clickedMineElement.classList.add('mine');
+            }
+
+            if (didWin) {
+                playWinSound();
+                resetButton.innerHTML = '😎';
+                updateHighScores();
+                showModal(gameOverModal, 'You Win!', `Congratulations! You cleared the board.`);
+            } else {
+                playLoseSound();
+                resetButton.innerHTML = '😵';
+                showModal(gameOverModal, 'Game Over!', 'You clicked on a mine.');
+            }
+        }
+
+        // --- UI & State Management ---
+        function changeDifficulty(level) {
+            if (level === 'custom') {
+                showModal(customModal);
+                return;
+            }
+            currentDifficulty = level;
+            difficultyButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.difficulty === level));
+            initGame();
+        }
+        
+        function updateMineCounter() {
+            const flags = board.flat().filter(c => c.markState === 1).length;
+            mineCounterElement.textContent = String(MINES - flags).padStart(3, '0');
+        }
+
+        function startTimer() {
+            stopTimer();
+            timerInterval = setInterval(() => {
+                time++;
+                if (time < 1000) timerElement.textContent = String(time).padStart(3, '0');
+            }, 1000);
+        }
+        function stopTimer() { clearInterval(timerInterval); }
+
+        function showModal(modal, title, message) {
+            if (modal === gameOverModal) {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                if (title === 'You Win!') {
+                    highscoreDisplay.classList.remove('hidden');
+                    finalTimeEl.textContent = time;
+                    bestTimeEl.textContent = highScores[currentDifficulty] || 'N/A';
+                } else {
+                    highscoreDisplay.classList.add('hidden');
+                }
+            }
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.querySelector('div').classList.add('scale-100'), 50);
+        }
+        function closeModal(modal) {
+            modal.querySelector('div').classList.remove('scale-100');
+            modal.classList.add('hidden');
+        }
+        
+        function updateHighScores() {
+            if (currentDifficulty === 'custom') return;
+            const existingScore = highScores[currentDifficulty];
+            if (!existingScore || time < existingScore) {
+                highScores[currentDifficulty] = time;
+                localStorage.setItem('minesweeperHighScores', JSON.stringify(highScores));
+            }
+        }
+
+        // --- Theme ---
+        function applyTheme(theme) {
+            if (theme === 'dark') docHtml.classList.add('dark');
+            else docHtml.classList.remove('dark');
+            localStorage.setItem('minesweeperTheme', theme);
+        }
+        
+        // --- Event Listeners ---
+        resetButton.addEventListener('click', initGame);
+        modalResetButton.addEventListener('click', initGame);
+        difficultyButtons.forEach(button => button.addEventListener('click', () => changeDifficulty(button.dataset.difficulty)));
+        themeToggleButton.addEventListener('click', () => applyTheme(docHtml.classList.contains('dark') ? 'light' : 'dark'));
+        
+        customStartButton.addEventListener('click', () => {
+            const rows = parseInt(customRowsInput.value);
+            const cols = parseInt(customColsInput.value);
+            let mines = parseInt(customMinesInput.value);
+            if (mines >= rows * cols) mines = rows * cols - 1;
+            
+            difficultySettings.custom = { rows, cols, mines };
+            changeDifficulty('custom');
+            closeModal(customModal);
+        });
+        customCancelButton.addEventListener('click', () => closeModal(customModal));
+        
+        // --- Initial Load ---
+        document.addEventListener('click', () => {
+            if (!soundsReady && typeof Tone !== 'undefined') {
+                Tone.start().then(() => {
+                    synth = new Tone.Synth().toDestination();
+                    membraneSynth = new Tone.MembraneSynth().toDestination();
+                    soundsReady = true;
+                }).catch(e => console.error("Tone.js could not start:", e));
+            }
+        }, { once: true });
+        
+        applyTheme(localStorage.getItem('minesweeperTheme') || 'light');
+        initGame();
+    </script>
+</body>
+</html>
