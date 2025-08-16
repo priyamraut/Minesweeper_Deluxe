@@ -1,39 +1,45 @@
-Minesweeper Deluxe
+# Minesweeper Deluxe
+
 A feature-rich, modern implementation of the classic Minesweeper game built with HTML, Tailwind CSS, and plain JavaScript.
 
-Features
-Multiple Difficulty Levels: Choose from Easy, Medium, and Hard modes.
+## Features
 
-Custom Games: Create your own challenge by setting the board dimensions and number of mines.
+* **Multiple Difficulty Levels:** Choose from Easy, Medium, and Hard modes.
 
-Modern UI: A clean, responsive interface with both Light and Dark themes.
+* **Custom Games:** Create your own challenge by setting the board dimensions and number of mines.
 
-Sound Effects: Audio feedback for revealing cells, placing flags, winning, and losing.
+* **Modern UI:** A clean, responsive interface with both Light and Dark themes.
 
-High Score Tracking: Saves your best times for each difficulty level in the browser.
+* **Sound Effects:** Audio feedback for revealing cells, placing flags, winning, and losing.
 
-Advanced Controls:
+* **High Score Tracking:** Saves your best times for each difficulty level in the browser.
 
-Chord Clicking: Click a revealed number to quickly clear its safe neighbors.
+## Advanced Controls
 
-Question Marks: Cycle through flagging options (flag, question mark, none) for better tracking.
+### Chord Clicking
 
-How to Play
+Click a revealed number that has the correct number of flags around it to quickly clear all other non-flagged neighbors.
+
+### Question Marks
+
+Cycle through flagging options (flag → question mark → none) for better tracking of uncertain cells.
+
+## How to Play
+
 Since this is a self-contained web application, you can run it locally without any build steps.
 
-Download: Save the index.html file to your computer.
+1. **Download:** Save the `index.html` file to your computer.
 
-Open: Open the index.html file in any modern web browser (like Chrome, Firefox, or Safari).
+2. **Open:** Open the `index.html` file in any modern web browser (like Chrome, Firefox, or Safari).
 
-Play!
+3. **Play!**
 
-Technologies Used
-HTML5
+## Technologies Used
 
-CSS3 with Tailwind CSS for styling.
+* **HTML5**
 
-JavaScript (ES6+) for all game logic.
+* **CSS3** with **Tailwind CSS** for styling.
 
-Tone.js for dynamically generating sound effects.
+* **JavaScript (ES6+)** for all game logic.
 
-
+* **Tone.js** for dynamically generating sound effects.
